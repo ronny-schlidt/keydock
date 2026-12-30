@@ -111,6 +111,25 @@ struct ClipboardGuard {
     generation: u64,
 }
 
+/// Windows raises the sequence number for every step of a copy (emptying the
+/// clipboard, then each format). Reading after the first step finds no text and
+/// records a generation that is already outdated, so wait until it is quiet.
+#[cfg(windows)]
+fn wait_for_clipboard_writer(started: Instant) {
+    let mut generation = native::clipboard_generation();
+    let mut quiet_since = Instant::now();
+    while quiet_since.elapsed() < Duration::from_millis(80)
+        && started.elapsed() < Duration::from_millis(1500)
+    {
+        thread::sleep(Duration::from_millis(10));
+        let current = native::clipboard_generation();
+        if current != generation {
+            generation = current;
+            quiet_since = Instant::now();
+        }
+    }
+}
+
 impl ClipboardGuard {
     fn new() -> Result<Self, String> {
         let context = ClipboardContext::new().map_err(|_| "Clipboard unavailable.")?;
@@ -167,6 +186,8 @@ impl ClipboardGuard {
             }
             thread::sleep(Duration::from_millis(15));
         }
+        #[cfg(windows)]
+        wait_for_clipboard_writer(start);
         self.generation = native::clipboard_generation();
         if !target_unchanged(target) {
             return Ok(None);

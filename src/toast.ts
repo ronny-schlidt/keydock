@@ -1,5 +1,5 @@
-// macOS progress toast. Rust positions and shows the click-through window on every status;
-// this page renders it and hides the window again once the run has finished.
+// Progress toast. Rust positions and shows the click-through window on every status; this page
+// renders it and hides the window again once the run has finished (on Windows, Rust hides it).
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';

@@ -17,7 +17,7 @@ On a Mac with Apple Silicon, download `KeyDock-macos.zip` from the [latest relea
 5. Assign shortcuts and **Save Changes**. An unavailable shortcut is shown with an error; release it in another app or choose a different one.
 6. Select a short piece of text in an editor and use a prompt shortcut. Start with **Show Result for Review** if you want to inspect responses before inserting them.
 
-Closing the settings window keeps KeyDock running in the menu bar / system tray. On macOS the Dock icon appears only while the settings window is open, and while a prompt runs a small toast at the bottom of the main screen shows its progress, then the result or the error; errors no longer open the window. The menu-bar icon also pulses and briefly shows a checkmark. Use its tray menu to reopen settings or quit. Launch at login is optional and disabled initially.
+Closing the settings window keeps KeyDock running in the menu bar / system tray. On macOS the Dock icon appears only while the settings window is open. While a prompt runs, a small toast at the bottom of the main screen shows its progress, then the result or the error; errors no longer open the window. The menu-bar icon also pulses and briefly shows a checkmark. Use its tray menu to reopen settings or quit. Launch at login is optional and disabled initially.
 
 ## Renaming from PromptKey
 

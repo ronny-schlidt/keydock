@@ -93,3 +93,9 @@ For the verified macOS ad-hoc signature workaround and historical dependency-aud
 **Observed:** on a colleague's Mac, shortcuts in the Missive desktop app (Electron) failed with "Cannot identify the active app." while the same Missive version worked on Ronny's Mac, where another assistive tool had probably already enabled the tree. Setting `AXManualAccessibility` to true on Missive's application element fixed it until Missive restarted.
 
 **Use:** `desktop::current_target` sets `AXManualAccessibility` on the frontmost app (from `NSWorkspace`) during each shortcut, retries identification for up to 500 ms after enabling it, and falls back to the `NSWorkspace` app when the system-wide `AXFocusedApplication` query fails. Do not set `AXEnhancedUserInterface` instead; it is known to disturb window animations and window managers. To reproduce, quit Missive (which resets the flag) and use a shortcut without other assistive tools running.
+
+## Windows copies raise the clipboard sequence several times — 2026-12-30
+
+**Observed:** in Windows 11 Notepad one Ctrl+C raised `GetClipboardSequenceNumber` by 8. Reading after the first change ended in review instead of replacement and left the user's clipboard unrestored.
+
+**Use:** wait until the sequence number is quiet (`wait_for_clipboard_writer` in `desktop.rs`) before reading text or recording the generation. Tauri's `show()` also activates a window on Windows; the toast therefore uses `SetWindowPos` with `SWP_NOACTIVATE`.

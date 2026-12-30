@@ -110,15 +110,22 @@ fn publish(app: &tauri::AppHandle, status: Status) {
     if status.phase != "idle" {
         show_toast(app);
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    if status.phase != "idle" {
+        show_toast(app);
+        if status.phase != "working" {
+            hide_toast_later(app, generation);
+        }
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = generation;
     let _ = app.emit("status", status);
 }
 
-/// macOS: a click-through toast at the bottom of the main screen shows progress, results and errors.
+/// A click-through toast at the bottom of the main screen shows progress, results and errors.
 /// It never takes focus, because a focused window would turn every run into review. `toast.html`
-/// renders the status events and hides the window itself once a run has finished.
-#[cfg(target_os = "macos")]
+/// renders the status events; on macOS it also hides the window once a run has finished.
+#[cfg(any(target_os = "macos", windows))]
 fn show_toast(app: &tauri::AppHandle) {
     let Some(toast) = app.get_webview_window("toast") else {
         return;
@@ -130,7 +137,11 @@ fn show_toast(app: &tauri::AppHandle) {
             area.position.y + area.size.height as i32 - size.height as i32,
         ));
     }
+    #[cfg(windows)]
+    set_toast_visible(&toast, true);
+    #[cfg(target_os = "macos")]
     let window = toast.clone();
+    #[cfg(target_os = "macos")]
     let _ = toast.run_on_main_thread(move || {
         use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
         let Ok(pointer) = window.ns_window() else {
@@ -145,6 +156,53 @@ fn show_toast(app: &tauri::AppHandle) {
         );
         // `show()` would call makeKeyAndOrderFront; this only orders the window in front.
         ns_window.orderFrontRegardless();
+    });
+}
+
+/// Tauri's `show()` activates the window on Windows, so visibility is switched natively. Tauri
+/// therefore considers the toast hidden and the page's own `hide()` has no effect here.
+#[cfg(windows)]
+fn set_toast_visible(toast: &tauri::WebviewWindow, visible: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_TOPMOST, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_SHOWWINDOW,
+    };
+    let window = toast.clone();
+    let _ = toast.run_on_main_thread(move || {
+        let Ok(handle) = window.hwnd() else {
+            return;
+        };
+        let visibility = if visible {
+            SWP_SHOWWINDOW
+        } else {
+            SWP_HIDEWINDOW
+        };
+        // SAFETY: Tauri returns the live HWND of this webview window; we are on its thread.
+        unsafe {
+            SetWindowPos(
+                handle.0,
+                HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | visibility,
+            );
+        }
+    });
+}
+
+/// Hides the finished toast after its longest display time (`visibleFor` in `toast.ts`).
+#[cfg(windows)]
+fn hide_toast_later(app: &tauri::AppHandle, generation: u64) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(6500)).await;
+        if app.state::<AppState>().published.load(Ordering::SeqCst) == generation {
+            if let Some(toast) = app.get_webview_window("toast") {
+                set_toast_visible(&toast, false);
+            }
+        }
     });
 }
 
@@ -425,8 +483,8 @@ fn execute(app: tauri::AppHandle, prompt: Prompt) {
                 publish(&app, status);
                 if failure.quiet {
                     desktop::alert();
-                } else if cfg!(not(target_os = "macos")) {
-                    // macOS shows the error in the toast instead of opening settings.
+                } else if cfg!(not(any(target_os = "macos", windows))) {
+                    // macOS and Windows show the error in the toast instead of opening settings.
                     show(&app);
                 }
             }
@@ -601,7 +659,7 @@ pub fn run() {
                     _ => {}
                 })
                 .build(app)?;
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             tauri::WebviewWindowBuilder::new(
                 app,
                 "toast",

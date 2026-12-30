@@ -47,6 +47,11 @@ Use synthetic text and a disposable editor document. Never send a customer's or 
 
 Record completed checks here when they are actually performed. The initial implementation does not imply interactive Windows validation; Windows CI and real keyboard testing are different evidence.
 
+2026-12-30, Windows 11 development machine (requested by Ronny):
+
+- Frontend check, tests and build, Rust formatting, Clippy and eight Rust tests passed; NSIS installer (Cargo profile `local`) built and installed.
+- Scripted key events in Windows 11 Notepad with synthetic text: Fix Writing replaced the selection, the previous clipboard text was restored, and the toast appeared without taking focus. Other apps, rich clipboard formats and Undo were not checked.
+
 2026-11-12, menu-bar-only lifecycle (macOS development machine):
 
 - Required suite passed (Rust: eight tests, Clippy; frontend: eleven tests, check, build). Release bundle built, ad-hoc signed, strict verification passed, installed to `/Applications`.
